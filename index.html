@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Algebra 1 Exam Quest</title>
+<meta name="claude:search" content="An interactive Algebra 1 exam-review game. Players type answers to two questions per topic: order of operations, proportions, equations, inequalities, absolute value, slope, slope-intercept form and exponent rules. Includes a built-in coordinate plane and number line graphing tool. Scores, streaks and a missed-topics review.">
+<style>
+:root{--bg:#f3f6f1;--card:#fff;--fg:#17261f;--mut:#62736a;--acc:#0f766e;--ok:#15803d;--bad:#c2410c;--line:#d5ddd6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a16;--card:#18271f;--fg:#e8f1ea;--mut:#93a89b;--acc:#2dd4bf;--ok:#4ade80;--bad:#fb923c;--line:#2c4035}}
+:root[data-theme="dark"]{--bg:#0f1a16;--card:#18271f;--fg:#e8f1ea;--mut:#93a89b;--acc:#2dd4bf;--ok:#4ade80;--bad:#fb923c;--line:#2c4035}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.5 Georgia,"Times New Roman",serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:4px 0 10px}
+.stats{display:flex;gap:16px;font-family:system-ui,sans-serif;font-weight:600;font-size:.95rem}
+.bar{height:8px;background:var(--line);border-radius:4px;margin:10px 0 14px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.chip{font:600 .85rem system-ui,sans-serif;color:var(--acc)}
+.q{font-size:1.25rem;margin:6px 0 12px}
+input{width:100%;box-sizing:border-box;font:1.15rem ui-monospace,Menlo,monospace;padding:10px 12px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+input:focus{outline:none;border-color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button{font:600 1rem system-ui,sans-serif;padding:9px 16px;border:0;border-radius:8px;background:var(--acc);color:var(--bg);cursor:pointer}
+button.alt{background:transparent;color:var(--acc);border:2px solid var(--acc)}
+button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.help{font:.82rem/1.4 system-ui,sans-serif;color:var(--mut);margin:6px 0 0}
+#fb{font:600 1rem system-ui,sans-serif;min-height:1.4em;margin:8px 0}
+canvas{max-width:100%;display:block;margin:8px auto;border:1px solid var(--line);border-radius:6px;touch-action:manipulation}
+.tabs{display:flex;gap:8px;margin-bottom:8px}
+</style></head><body><main>
+<h1>Algebra 1 Exam Quest</h1>
+<div class="stats"><span id="sc">0 pts</span><span id="st">Streak 0</span><span id="pg"></span></div>
+<div class="bar"><i id="bar"></i></div>
+<section class="card" id="game">
+<div class="chip" id="tn"></div><p class="q" id="q"></p>
+<canvas id="qc" width="260" height="260" hidden></canvas>
+<input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="Type your answer">
+<p class="help">Use ^ for exponents (x^2), / for fractions with parentheses (x^2/(2y^6)). Inequalities: x &gt;= 3 or x &lt;= -3, or 2 &lt; v &lt; 8. Type “no solution” or “all real numbers” when that applies.</p>
+<div class="row"><button id="ck">Check</button><button class="alt" id="hn">Hint</button><button class="alt" id="gt">Graph tool</button><button id="nx" hidden>Next</button></div>
+<p id="fb" aria-live="polite"></p>
+</section>
+<section class="card" id="tool" hidden>
+<div class="tabs"><button class="alt" id="t1">Coordinate plane</button><button class="alt" id="t2">Number line</button></div>
+<div id="p1"><canvas id="cp" width="400" height="400"></canvas>
+<p class="help">Tap two grid points to draw a line and see its slope, or type an equation.</p>
+<input id="eq" placeholder="y = 2x - 3" aria-label="Equation"><div class="row"><button id="pl">Plot</button><button class="alt" id="c1">Clear</button></div><p id="inf" class="help"></p></div>
+<div id="p2" hidden><canvas id="nl" width="800" height="100"></canvas>
+<input id="ni" placeholder="x >= 3 or x <= -3" aria-label="Inequality"><div class="row"><button id="pn">Graph</button><button class="alt" id="c2">Clear</button></div></div>
+</section>
+<section class="card" id="end" hidden></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const norm=s=>s.toLowerCase().replace(/[−–—]/g,'-').replace(/≥|=>/g,'>=').replace(/≤|=</g,'<=').replace(/[×·]/g,'*').replace(/÷/g,'/');
+function ev(s,env){s=norm(s).replace(/[\s{}]/g,'');let i=0;
+const num=()=>{const m=/^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return +m[0]};
+const atom=()=>{const c=s[i];if(c=='('){i++;const v=ex();if(s[i++]!=')')throw 0;return v}if(c&&/[a-z]/.test(c)){i++;return env(c)}return num()};
+const pw=()=>{const b=atom();if(s[i]=='^'){i++;return Math.pow(b,un())}return b};
+const un=()=>{if(s[i]=='-'){i++;return -un()}if(s[i]=='+'){i++;return un()}return pw()};
+const tm=()=>{let v=un();for(;;){const c=s[i];if(c=='*'){i++;v*=un()}else if(c=='/'){i++;v/=un()}else if(c&&/[a-z\d.(]/.test(c))v*=pw();else return v}};
+const ex=()=>{let v=tm();while(s[i]=='+'||s[i]=='-'){const o=s[i++],t=tm();v=o=='+'?v+t:v-t}return v};
+const r=ex();if(i<s.length)throw 0;return r}
+function truth(s,x){return norm(s).split(/\bor\b|∪|,/).some(p=>p.split(/\band\b/).every(q=>{const a=q.split(/(<=|>=|<|>)/);if(a.length<3)throw 0;const v=a.filter((_,k)=>k%2==0).map(t=>ev(t,()=>x));for(let k=0;k<v.length-1;k++){const o=a[2*k+1],A=v[k],B=v[k+1];if(!(o=='<'?A<B:o=='>'?A>B:o=='<='?A<=B+1e-9:A>=B-1e-9))return false}return true}))}
+const bnd=s=>norm(s).split(/<=|>=|<|>|\bor\b|\band\b|,/).map(t=>t.trim()).filter(t=>t&&!/[a-z]/.test(t)).map(t=>{try{return ev(t,()=>0)}catch(e){return null}}).filter(v=>v!=null);
+const spec=u=>{const t=norm(u).trim();return /^(no|none|∅|empty|dne)/.test(t)?'none':/^(all|every|infin|any)/.test(t)?'all':null};
+const e1=l=>1.1+((l.charCodeAt(0)*37)%29)/10,e2=l=>.7+((l.charCodeAt(0)*53)%31)/9;
+function check(q,u){try{const sp=spec(u);
+if(q.t=='n'){if(q.a=='none'||q.a=='all')return sp==q.a;if(sp)return false;return Math.abs(ev(u.replace(/^\s*[a-z]\s*=/i,''),()=>{throw 0})-ev(q.a,()=>0))<.011}
+if(q.t=='i'){const f=s=>s=='none'?()=>false:s=='all'?()=>true:x=>truth(s,x);const U=sp||u;if(!sp&&!/[<>]/.test(norm(U)))throw 0;const g=f(q.a),h=f(U),S=[];for(let i=-100;i<=100;i++)S.push(i/4);bnd(q.a).forEach(b=>S.push(b,b-.01,b+.01));return S.every(x=>g(x)==h(x))}
+const s=u.split('=').pop();if(/\^\s*\(?\s*-/.test(s))return false;
+return [e1,e2].every(e=>{const A=ev(q.a,e);return Math.abs(ev(s,e)-A)<1e-6*(1+Math.abs(A))})}catch(e){return null}}
+const fmt=q=>q.a=='none'?'No solution':q.a=='all'?'All real numbers':(q.v||'')+q.a.replace(/>=/g,' ≥ ').replace(/<=/g,' ≤ ').replace(/([<>])/g,' $1 ').replace(/\s+/g,' ').trim();
+const T=[
+['Order of operations','Parentheses first, then multiply/divide left to right, then add/subtract.',[['Evaluate: (1 + 1 + 6) × 4 + 4','n','36'],['Evaluate: 4 × 6 + 4 × 5 − (6 − 1)','n','39']]],
+['Solving proportions','Cross multiply, then solve.',[['Solve: 7/6 = (x + 3)/8','n','19/3'],['Solve: 4/5 = (k − 10)/k','n','50']]],
+['Multi-step equations','Distribute, combine like terms, then get the variable alone. Some have no solution or all real numbers.',[['Solve: 40 + 4a = −2(6a + 4)','n','-3'],['Solve: 1 − 7x + 7x = −6','n','none']]],
+['Solving for a variable','Undo operations to isolate the variable you want.',[['Solve for x: u = x + k − y','e','u-k+y','x = '],['Solve for x: k/x = v − w','e','k/(v-w)','x = ']]],
+['Inequalities','Solve like an equation, but flip the sign when you multiply or divide by a negative.',[['Solve: −4(7v + 3) ≤ −152','i','v>=5'],['Solve: 14 + 5x < 2(4x − 2)','i','x>6']]],
+['No solution or all real numbers','If the variables cancel, decide if what is left is true (all real numbers) or false (no solution).',[['Solve: 8(1 + k) − 2(k + 6) > 6k − 4','i','none'],['Solve: −4(2 − 5m) < 2m + 6(3m + 8)','i','all']]],
+['Absolute value: “or” (≥ or >)','Isolate the absolute value first. Greater than means two separate rays.',[['Solve: |x/7| ≥ 2','i','x>=14 or x<=-14'],['Solve: |5v| + 6 ≥ 36','i','v>=6 or v<=-6']]],
+['Absolute value: “and” (≤ or <)','Isolate the absolute value first. Less than means between two numbers.',[['Solve: |−5 + v| < 3','i','2<v<8'],['Solve: |−2b| + 8 < 22','i','-7<b<7']]],
+['Slope from a graph','Slope = rise/run. Pick two points on the line.',[['Find the slope of the line shown.','n','3/2',0,[-2,-2,2,4]],['Find the slope of the line shown.','n','-4/3',0,[-3,4,3,-4]]]],
+['Slope from two points','(y₂ − y₁)/(x₂ − x₁)',[['Find the slope of the line through (−7, 11) and (1, 3).','n','-1'],['Find the slope of the line through (−4, 20) and (13, −8).','n','-28/17']]],
+['Find the missing coordinate','Set the slope formula equal to the given slope, then solve.',[['Find x so the line through (3, 9) and (x, 6) has slope 3/10.','n','-7'],['Find y so the line through (5, y) and (−3, 2) has slope 1/2.','n','6']]],
+['Slope-intercept form','y = mx + b. Plug in the point and slope to find b.',[['Write the equation through (5, 1) with slope 5.','e','5x-24','y = '],['Write the equation through (5, 3) with slope −2/5.','e','-2x/5+5','y = ']]],
+['Exponents: product rule and negatives','Add exponents when multiplying. Move negative exponents across the fraction bar. Positive exponents only!',[['Simplify: 2x^2y^2 × y^4','e','2x^2y^6','',1],['Simplify: a^4b^-1 × 2a^2','e','2a^6/b','',1]]],
+['Exponents: power of a power','Multiply exponents; raise every factor in the parentheses to the power.',[['Simplify: (3p^3q^0r^2)^4','e','81p^12r^8','',1],['Simplify: (3zx^-1y^-4)^3','e','27z^3/(x^3y^12)','',1]]],
+['Exponents: quotients','Subtract exponents when dividing; simplify the numbers.',[['Simplify: (3x^-2y^3)/(3y^3)','e','1/x^2','',1],['Simplify: (2x^4y^-4)/(4x^2y^2)','e','x^2/(2y^6)','',1]]],
+['Exponents: mixed practice','Use all the rules, then clear negative exponents.',[['Simplify: (2a^4b^-2c^3)^-3 × (2a^4b^2c^4)^3','e','b^12c^3','',1],['Simplify: (a^3c^0)^3 × 2ba^-2c^2','e','2bc^2a^7','',1]]]];
+let Q=[],i=0,score=0,streak=0,tries=0,missed=[],done=false;
+const build=()=>T.flatMap(t=>t[2].map(q=>({tn:t[0],tip:t[1],p:q[0],t:q[1],a:q[2],v:q[3],g:q[4]})));
+function grid(c,R,lab){const x=c.getContext('2d'),W=c.width,s=W/(2*R);x.clearRect(0,0,W,W);x.lineWidth=1;x.strokeStyle=css('--line');x.font='11px sans-serif';x.fillStyle=css('--mut');for(let k=-R;k<=R;k++){const p=(k+R)*s;x.beginPath();x.moveTo(p,0);x.lineTo(p,W);x.moveTo(0,p);x.lineTo(W,p);x.stroke();if(k&&k%lab==0){x.fillText(k,p+2,W/2+12);x.fillText(k,W/2+4,W-p+4)}}x.strokeStyle=css('--fg');x.lineWidth=2;x.beginPath();x.moveTo(W/2,0);x.lineTo(W/2,W);x.moveTo(0,W/2);x.lineTo(W,W/2);x.stroke();return s}
+function ln(c,R,a,b,d,e){const x=c.getContext('2d'),s=c.width/(2*R),X=u=>(u+R)*s,Y=u=>(R-u)*s;x.strokeStyle=css('--acc');x.fillStyle=css('--acc');x.lineWidth=3;x.beginPath();if(a==d){x.moveTo(X(a),0);x.lineTo(X(a),c.height)}else{const m=(e-b)/(d-a);x.moveTo(X(-R),Y(b+m*(-R-a)));x.lineTo(X(R),Y(b+m*(R-a)))}x.stroke();[[a,b],[d,e]].forEach(p=>{x.beginPath();x.arc(X(p[0]),Y(p[1]),5,0,7);x.fill()})}
+function load(){const q=Q[i];done=false;tries=0;$('tn').textContent=q.tn;$('q').textContent=q.p;$('in').value='';$('fb').textContent='';$('fb').style.color='';$('nx').hidden=true;$('ck').hidden=false;$('in').disabled=false;
+$('pg').textContent=(i+1)+' / '+Q.length;$('bar').style.width=(i/Q.length*100)+'%';
+const c=$('qc');c.hidden=!q.g;if(q.g){grid(c,6,2);ln(c,6,...q.g)}$('in').focus()}
+function stats(){$('sc').textContent=score+' pts';$('st').textContent='Streak '+streak}
+function submit(){if(done)return;const q=Q[i],u=$('in').value.trim();if(!u)return;const r=check(q,u),f=$('fb');
+if(r===null){f.style.color=css('--bad');f.textContent='I can’t read that. Check your parentheses and symbols.';return}
+if(r){const p=(tries?5:10)+Math.min(streak,5);score+=p;streak++;f.style.color=css('--ok');f.textContent='Correct! +'+p;fin()}
+else{tries++;streak=0;f.style.color=css('--bad');if(tries>=2){f.textContent='Answer: '+fmt(q);missed.push(q);fin()}else f.textContent='Not quite. Try again or tap Hint.'}stats()}
+function fin(){done=true;$('in').disabled=true;$('ck').hidden=true;$('nx').hidden=false;$('nx').textContent=i==Q.length-1?'Finish':'Next';$('nx').focus()}
+function next(){if(++i>=Q.length)return finish();load()}
+function finish(){$('game').hidden=true;$('bar').style.width='100%';const e=$('end');e.hidden=false;const m=[...new Set(missed.map(q=>q.tn))];
+e.innerHTML='<h2>Quest complete!</h2><p>Score: <b>'+score+'</b> pts. '+(m.length?'Topics to review:':'You missed nothing. Nice work!')+'</p>'+(m.length?'<ul>'+m.map(t=>'<li>'+t+'</li>').join('')+'</ul>':'')+'<div class="row">'+(m.length?'<button id="rm">Retry missed</button>':'')+'<button class="alt" id="ra">Play again</button></div>';
+if($('rm'))$('rm').onclick=()=>start(missed.slice());$('ra').onclick=()=>start(build())}
+function start(l){Q=l;i=0;score=0;streak=0;missed=[];$('end').hidden=true;$('game').hidden=false;stats();load()}
+$('ck').onclick=submit;$('nx').onclick=next;$('hn').onclick=()=>{const f=$('fb');f.style.color=css('--acc');f.textContent='Hint: '+Q[i].tip};
+$('in').onkeydown=e=>{if(e.key=='Enter')done?next():submit()};document.onkeydown=e=>{if(e.key=='Enter'&&done&&document.activeElement!=$('in'))next()};
+$('gt').onclick=()=>{const t=$('tool');t.hidden=!t.hidden;if(!t.hidden){cpDraw();nlDraw('')}};
+$('t1').onclick=()=>{$('p1').hidden=false;$('p2').hidden=true};$('t2').onclick=()=>{$('p1').hidden=true;$('p2').hidden=false;nlDraw($('ni').value)};
+let pts=[],cur=null;const cp=$('cp');
+function cpDraw(){const s=grid(cp,10,2);const x=cp.getContext('2d');if(cur){x.strokeStyle=css('--acc');x.lineWidth=3;x.beginPath();for(let k=-10;k<=10.01;k+=.1){const y=ev(cur,()=>k);const px=(k+10)*s,py=(10-y)*s;k<-9.99?x.moveTo(px,py):x.lineTo(px,py)}x.stroke()}
+if(pts.length==2)ln(cp,10,pts[0][0],pts[0][1],pts[1][0],pts[1][1]);else pts.forEach(p=>{x.fillStyle=css('--acc');x.beginPath();x.arc((p[0]+10)*s,(10-p[1])*s,5,0,7);x.fill()});
+if(pts.length==2){const dy=pts[1][1]-pts[0][1],dx=pts[1][0]-pts[0][0];$('inf').textContent=dx?'Rise = '+dy+', run = '+dx+', slope = '+(dy/dx).toFixed(3).replace(/\.?0+$/,'')+' ('+dy+'/'+dx+')':'Vertical line: slope is undefined.'}}
+cp.onclick=e=>{const r=cp.getBoundingClientRect(),s=cp.width/20;if(pts.length==2)pts=[];cur=null;pts.push([Math.round((e.clientX-r.left)/r.width*cp.width/s-10),Math.round(10-(e.clientY-r.top)/r.height*cp.height/s)]);$('inf').textContent='Point: ('+pts[pts.length-1]+')';cpDraw()};
+$('pl').onclick=()=>{const s=$('eq').value.split('=').pop();try{ev(s,()=>1);cur=s;pts=[];$('inf').textContent='';cpDraw()}catch(e){$('inf').textContent='Try something like y = 2x - 3'}};
+$('c1').onclick=()=>{pts=[];cur=null;$('inf').textContent='';$('eq').value='';cpDraw()};
+function nlDraw(str){const c=$('nl'),x=c.getContext('2d'),X=v=>(v+20)*20;x.clearRect(0,0,800,100);x.lineWidth=2;x.strokeStyle=css('--fg');x.fillStyle=css('--fg');x.font='13px sans-serif';x.beginPath();x.moveTo(0,55);x.lineTo(800,55);x.stroke();
+for(let v=-20;v<=20;v++){x.beginPath();x.moveTo(X(v),v%5?49:44);x.lineTo(X(v),v%5?61:66);x.stroke();if(v%5==0)x.fillText(v,X(v)-6,84)}
+if(!str.trim())return;try{const t=spec(str);const f=t?()=>t=='all':v=>truth(str,v);x.strokeStyle=css('--acc');x.lineWidth=7;let on=null;for(let v=-20;v<=20.001;v+=.05){const y=f(v);if(y&&on===null)on=v;if((!y||v>=20)&&on!==null){x.beginPath();x.moveTo(X(on),55);x.lineTo(X(v),55);x.stroke();on=null}}
+if(!t)bnd(str).filter(b=>b>=-20&&b<=20).forEach(b=>{x.beginPath();x.arc(X(b),55,7,0,7);x.lineWidth=3;x.strokeStyle=css('--acc');x.fillStyle=truth(str,b)?css('--acc'):css('--card');x.fill();x.stroke()})}catch(e){x.fillStyle=css('--bad');x.fillText('Try: x >= 3 or x <= -3',10,20)}}
+$('pn').onclick=()=>nlDraw($('ni').value);$('c2').onclick=()=>{$('ni').value='';nlDraw('')};$('ni').onkeydown=e=>{if(e.key=='Enter')nlDraw($('ni').value)};$('eq').onkeydown=e=>{if(e.key=='Enter')$('pl').click()};
+start(build());
+</script></body></html>
