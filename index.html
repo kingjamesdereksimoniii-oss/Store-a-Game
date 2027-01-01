@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simon Family Board Game Tournament</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+ margin:0;
+ background:#10182b;
+ color:white;
+ font-family:Arial,sans-serif;
+}
+
+.header {
+ text-align:center;
+ padding:22px 10px 16px;
+ background:linear-gradient(120deg,#172c52,#493078);
+ border-bottom:3px solid #f5c451;
+}
+
+.header h1 {
+ margin:0;
+ font-size:clamp(22px,4vw,38px);
+ letter-spacing:1px;
+}
+
+.header p {
+ margin:8px 0 0;
+ color:#f5d98c;
+ font-size:13px;
+ letter-spacing:3px;
+ font-weight:bold;
+}
+
+.main {
+ display:grid;
+ grid-template-columns:33.333% 66.667%;
+ min-height:600px;
+}
+
+.agenda {
+ padding:20px 15px;
+ background:#172239;
+ border-right:3px solid #f5c451;
+}
+
+.section-title {
+ font-size:19px;
+ font-weight:bold;
+ color:#f5c451;
+ margin-bottom:18px;
+ text-align:center;
+}
+
+.round {
+ background:#22324e;
+ border:1px solid #354968;
+ border-radius:10px;
+ padding:12px;
+ margin-bottom:12px;
+ transition:background .3s,border-color .3s;
+}
+
+.round-number {
+ color:#f5c451;
+ font-size:11px;
+ font-weight:bold;
+ letter-spacing:2px;
+ margin-bottom:5px;
+}
+
+.games {
+ font-size:15px;
+ font-weight:bold;
+ line-height:1.5;
+}
+
+.game-pair {
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:7px;
+}
+
+.game-half {
+ min-width:0;
+ text-align:center;
+ padding:7px 3px;
+ background:#192942;
+ border:1px solid #435a7b;
+ border-radius:6px;
+ font-size:13px;
+ line-height:1.3;
+ overflow-wrap:anywhere;
+}
+
+.game-half.completed {
+ background:#174b36;
+ border-color:#36c77b;
+ color:#b6f5d2;
+}
+
+.simultaneous {
+ color:#9fb4d3;
+ font-size:10px;
+ margin-top:3px;
+}
+
+.round.completed {
+ background:#173e31;
+ border-color:#36c77b;
+}
+
+.round.completed .round-number {
+ color:#55e69a;
+}
+
+.round.completed .games {
+ color:#b6f5d2;
+}
+
+.round.completed .simultaneous {
+ color:#91c9a9;
+}
+
+.round-number .check {
+ color:#55e69a;
+ font-size:15px;
+ margin-right:5px;
+}
+
+.scoreboard {
+ padding:20px;
+ background:#10182b;
+}
+
+.players {
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ grid-template-rows:repeat(2,minmax(230px,auto));
+ gap:15px;
+}
+
+.player {
+ background:linear-gradient(145deg,#253957,#1a2740);
+ border:2px solid #435a7b;
+ border-radius:14px;
+ padding:15px 10px;
+ text-align:center;
+ min-width:0;
+ cursor:pointer;
+ transition:transform .15s,border-color .15s,background .15s;
+}
+
+.player:hover {
+ border-color:#f5c451;
+ background:linear-gradient(145deg,#304969,#22334f);
+ transform:translateY(-2px);
+}
+
+.player:focus-visible {
+ outline:3px solid #f5c451;
+ outline-offset:3px;
+}
+
+.player h2 {
+ margin:5px 0 15px;
+ font-size:clamp(15px,2vw,21px);
+ color:#fff;
+}
+
+.trophy {
+ font-size:27px;
+ margin-bottom:4px;
+}
+
+.champions {
+ border-top:1px solid #50617b;
+ padding-top:12px;
+ text-align:left;
+}
+
+.champion-heading {
+ font-size:10px;
+ color:#f5c451;
+ font-weight:bold;
+ letter-spacing:1px;
+ margin-bottom:9px;
+}
+
+.empty {
+ font-size:12px;
+ color:#8799b5;
+ font-style:italic;
+ text-align:center;
+ padding:22px 0;
+}
+
+.win {
+ background:#334763;
+ border-left:3px solid #f5c451;
+ border-radius:5px;
+ padding:8px;
+ margin-bottom:7px;
+ font-size:11px;
+ line-height:1.5;
+}
+
+.win strong {
+ color:#f5d98c;
+ display:block;
+}
+
+/* AWARDS CEREMONY */
+
+.awards-screen {
+ display:none;
+ min-height:600px;
+ padding:35px 25px;
+ background:#10182b;
+ animation:revealAwards .8s ease;
+}
+
+.awards-screen.show {
+ display:block;
+}
+
+.main.hide {
+ display:none;
+}
+
+.awards-title {
+ text-align:center;
+ color:#f5c451;
+ font-size:clamp(23px,4vw,34px);
+ letter-spacing:2px;
+ margin:5px 0 12px;
+}
+
+.awards-subtitle {
+ text-align:center;
+ color:#9fb4d3;
+ font-size:13px;
+ letter-spacing:2px;
+ margin-bottom:45px;
+}
+
+.awards-container {
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:20px;
+ max-width:1100px;
+ margin:0 auto;
+}
+
+.award {
+ background:linear-gradient(145deg,#253957,#1a2740);
+ border:2px solid #a98743;
+ border-radius:16px;
+ min-height:280px;
+ padding:25px 12px;
+ text-align:center;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+}
+
+.award-name {
+ font-size:clamp(14px,2vw,19px);
+ font-weight:bold;
+ color:#f5d98c;
+ letter-spacing:1px;
+ margin-bottom:28px;
+ text-transform:uppercase;
+}
+
+.trophy-art {
+ position:relative;
+ width:100px;
+ height:112px;
+ margin-bottom:25px;
+}
+
+.trophy-cup {
+ position:absolute;
+ width:52px;
+ height:43px;
+ left:24px;
+ top:5px;
+ background:linear-gradient(120deg,#ffe9a1,#dba936,#a87919);
+ border-radius:5px 5px 24px 24px;
+}
+
+.trophy-cup::before,
+.trophy-cup::after {
+ content:"";
+ position:absolute;
+ width:18px;
+ height:25px;
+ top:3px;
+ border:6px solid #dba936;
+}
+
+.trophy-cup::before {
+ left:-21px;
+ border-right:none;
+ border-radius:12px 0 0 15px;
+}
+
+.trophy-cup::after {
+ right:-21px;
+ border-left:none;
+ border-radius:0 12px 15px 0;
+}
+
+.trophy-stem {
+ position:absolute;
+ left:43px;
+ top:48px;
+ width:14px;
+ height:27px;
+ background:linear-gradient(90deg,#a87919,#ffe9a1,#dba936);
+}
+
+.trophy-base {
+ position:absolute;
+ left:30px;
+ top:75px;
+ width:40px;
+ height:10px;
+ background:linear-gradient(90deg,#a87919,#ffe9a1,#a87919);
+ border-radius:3px;
+}
+
+.trophy-foot {
+ position:absolute;
+ left:22px;
+ top:85px;
+ width:56px;
+ height:10px;
+ background:#c4932b;
+ border-radius:4px;
+}
+
+.award-winner {
+ color:#fff;
+ font-size:clamp(19px,2.5vw,25px);
+ font-weight:bold;
+ margin-top:5px;
+}
+
+.award-detail {
+ color:#9fb4d3;
+ font-size:11px;
+ margin-top:8px;
+}
+
+/* LEAST WINS AWARD */
+
+.least-wins-award {
+ max-width:1100px;
+ width:100%;
+ margin:22px auto 0;
+ min-height:85px;
+ padding:12px 25px;
+ display:flex;
+ flex-direction:row;
+ align-items:center;
+ justify-content:center;
+ gap:25px;
+ background:linear-gradient(120deg,#1d2c43,#26364e);
+ border:1px solid #52617a;
+ border-radius:12px;
+}
+
+.least-wins-label {
+ color:#9fb4d3;
+ font-size:12px;
+ font-weight:bold;
+ letter-spacing:2px;
+ white-space:nowrap;
+}
+
+/* CLASSIC RED DUNCE CAP */
+
+.dunce-cap {
+ position:relative;
+ width:76px;
+ height:72px;
+ flex-shrink:0;
+}
+
+.dunce-cone {
+ position:absolute;
+ left:8px;
+ top:0;
+ width:60px;
+ height:68px;
+ background:linear-gradient(105deg,#ef554b,#e52e2b 55%,#c92326);
+ clip-path:polygon(
+  50% 0%,
+  56% 2%,
+  100% 94%,
+  91% 97%,
+  50% 100%,
+  9% 97%,
+  0% 94%
+ );
+}
+
+.dunce-lettering {
+ position:absolute;
+ top:13px;
+ left:0;
+ width:100%;
+ height:48px;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:space-between;
+ color:#fff;
+ font-size:12px;
+ line-height:1;
+ font-weight:900;
+ letter-spacing:0;
+ text-align:center;
+}
+
+.dunce-lettering span {
+ display:flex;
+ flex:1;
+ width:100%;
+ align-items:center;
+ justify-content:center;
+ text-align:center;
+ line-height:1;
+ margin:0;
+ padding:0;
+}
+
+.least-wins-name {
+ color:#fff;
+ font-size:clamp(17px,2.5vw,23px);
+ font-weight:bold;
+ text-align:center;
+}
+
+/* CONNECT FOUR TIEBREAKER */
+
+.tiebreaker-screen {
+ display:none;
+ min-height:600px;
+ padding:35px 25px;
+ background:#10182b;
+ animation:revealAwards .8s ease;
+}
+
+.tiebreaker-screen.show {
+ display:block;
+}
+
+.tiebreaker-title {
+ text-align:center;
+ color:#f5c451;
+ font-size:clamp(25px,4vw,38px);
+ font-weight:bold;
+ letter-spacing:2px;
+ margin:10px 0 12px;
+}
+
+.tiebreaker-subtitle {
+ text-align:center;
+ color:#9fb4d3;
+ font-size:14px;
+ letter-spacing:2px;
+ margin-bottom:35px;
+}
+
+.tiebreaker-players {
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:25px;
+ max-width:850px;
+ margin:0 auto;
+}
+
+.tiebreaker-player {
+ background:linear-gradient(145deg,#304969,#1a2740);
+ border:3px solid #a98743;
+ border-radius:18px;
+ padding:35px 20px;
+ min-height:360px;
+ min-width:0;
+ text-align:center;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ cursor:pointer;
+ transition:transform .2s,border-color .2s,background .2s;
+}
+
+.tiebreaker-player:hover {
+ transform:translateY(-4px);
+ border-color:#ffe9a1;
+ background:linear-gradient(145deg,#405b7d,#263955);
+}
+
+.tiebreaker-player:focus-visible {
+ outline:4px solid #f5c451;
+ outline-offset:4px;
+}
+
+.tiebreaker-player h2 {
+ font-size:clamp(26px,4vw,38px);
+ margin:12px 0 25px;
+}
+
+.tiebreaker-player .trophy {
+ font-size:48px;
+ margin-bottom:10px;
+}
+
+.tiebreaker-player .champion-heading {
+ font-size:13px;
+ margin-bottom:15px;
+}
+
+.tiebreaker-player .win-count {
+ font-size:18px;
+ color:#f5d98c;
+ font-weight:bold;
+ margin-top:12px;
+}
+
+/* COMPRESSED TIEBREAKER CONTENDERS */
+
+.tiebreaker-players.compact {
+ gap:12px;
+}
+
+.tiebreaker-players.compact .tiebreaker-player {
+ min-height:250px;
+ padding:20px 8px;
+ border-width:2px;
+}
+
+.tiebreaker-players.compact .tiebreaker-player .trophy {
+ font-size:32px;
+ margin-bottom:6px;
+}
+
+.tiebreaker-players.compact .tiebreaker-player .champion-heading {
+ font-size:clamp(8px,1.2vw,11px);
+ letter-spacing:.5px;
+ margin-bottom:8px;
+}
+
+.tiebreaker-players.compact .tiebreaker-player h2 {
+ font-size:clamp(16px,2.2vw,25px);
+ margin:8px 0 12px;
+ overflow-wrap:anywhere;
+}
+
+.tiebreaker-players.compact .tiebreaker-player .win-count {
+ font-size:clamp(10px,1.5vw,14px);
+ margin-top:6px;
+}
+
+/* RESET BUTTON */
+
+.reset-button {
+ position:fixed;
+ right:12px;
+ bottom:12px;
+ z-index:1000;
+ background:#263955;
+ color:#f5d98c;
+ border:1px solid #a98743;
+ border-radius:6px;
+ padding:8px 13px;
+ font-size:11px;
+ font-weight:bold;
+ letter-spacing:1px;
+ cursor:pointer;
+ opacity:.85;
+ transition:opacity .2s,background .2s;
+}
+
+.reset-button:hover {
+ opacity:1;
+ background:#3a5070;
+}
+
+@keyframes revealAwards {
+ from {opacity:0;transform:translateY(20px);}
+ to {opacity:1;transform:translateY(0);}
+}
+
+@media (max-width:650px) {
+ .main { grid-template-columns:1fr; }
+
+ .agenda {
+  border-right:none;
+  border-bottom:3px solid #f5c451;
+ }
+
+ .players {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:auto;
+ }
+
+ .awards-container {
+  grid-template-columns:1fr;
+ }
+
+ .tiebreaker-players {
+  grid-template-columns:1fr;
+ }
+
+ .tiebreaker-player {
+  min-height:270px;
+ }
+
+ .least-wins-award {
+  gap:12px;
+  padding:12px 8px;
+ }
+}
+
+@media (max-width:380px) {
+ .players { grid-template-columns:1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<header class="header">
+<h1>SIMON FAMILY BOARD GAME TOURNAMENT</h1>
+<p>FAMILY GAME NIGHT • THE CHAMPIONSHIP</p>
+</header>
+
+<main class="main" id="mainScreen">
+
+<section class="agenda">
+<div class="section-title">TOURNAMENT AGENDA</div>
+
+<div class="round" id="round1">
+<div class="round-number">ROUND 01</div>
+<div class="games game-pair">
+<div class="game-half" id="game-0-0">Sorry!</div>
+<div class="game-half" id="game-0-1">Trouble</div>
+</div>
+<div class="simultaneous">Two games simultaneously</div>
+</div>
+
+<div class="round" id="round2">
+<div class="round-number">ROUND 02</div>
+<div class="games game-pair">
+<div class="game-half" id="game-1-0">Rack-O</div>
+<div class="game-half" id="game-1-1">Connect Four</div>
+</div>
+<div class="simultaneous">Two games simultaneously</div>
+</div>
+
+<div class="round" id="round3">
+<div class="round-number">ROUND 03</div>
+<div class="games">Uno No Mercy</div>
+</div>
+
+<div class="round" id="round4">
+<div class="round-number">ROUND 04</div>
+<div class="games">Chameleon</div>
+</div>
+
+<div class="round" id="round5">
+<div class="round-number">ROUND 05</div>
+<div class="games game-pair">
+<div class="game-half" id="game-4-0">Snap 2 It</div>
+<div class="game-half" id="game-4-1">Jenga</div>
+</div>
+<div class="simultaneous">Two games simultaneously</div>
+</div>
+
+<div class="round" id="round6">
+<div class="round-number">ROUND 06</div>
+<div class="games game-pair">
+<div class="game-half" id="game-5-0">Chutes and Ladders</div>
+<div class="game-half" id="game-5-1">Rummikub</div>
+</div>
+<div class="simultaneous">Two games simultaneously</div>
+</div>
+</section>
+
+<section class="scoreboard">
+<div class="section-title">THE CHAMPIONS BOARD</div>
+
+<div class="players">
+
+<div class="player" id="player-Derek" tabindex="0" role="button" aria-label="Award current game to Derek">
+<div class="trophy"></div>
+<h2>Derek</h2>
+<div class="champions">
+<div class="champion-heading">CHAMPION OF</div>
+<div class="empty">Awaiting victories...</div>
+</div>
+</div>
+
+<div class="player" id="player-Luca" tabindex="0" role="button" aria-label="Award current game to Luca">
+<div class="trophy"></div>
+<h2>Luca</h2>
+<div class="champions">
+<div class="champion-heading">CHAMPION OF</div>
+<div class="empty">Awaiting victories...</div>
+</div>
+</div>
+
+<div class="player" id="player-Callum" tabindex="0" role="button" aria-label="Award current game to Callum">
+<div class="trophy"></div>
+<h2>Callum</h2>
+<div class="champions">
+<div class="champion-heading">CHAMPION OF</div>
+<div class="empty">Awaiting victories...</div>
+</div>
+</div>
+
+<div class="player" id="player-Nadia" tabindex="0" role="button" aria-label="Award current game to Nadia">
+<div class="trophy"></div>
+<h2>Nadia</h2>
+<div class="champions">
+<div class="champion-heading">CHAMPION OF</div>
+<div class="empty">Awaiting victories...</div>
+</div>
+</div>
+
+<div class="player" id="player-Jay" tabindex="0" role="button" aria-label="Award current game to Jay">
+<div class="trophy"></div>
+<h2>Jay</h2>
+<div class="champions">
+<div class="champion-heading">CHAMPION OF</div>
+<div class="empty">Awaiting victories...</div>
+</div>
+</div>
+
+<div class="player" id="player-Bettina" tabindex="0" role="button" aria-label="Award current game to Bettina">
+<div class="trophy"></div>
+<h2>Bettina</h2>
+<div class="champions">
+<div class="champion-heading">CHAMPION OF</div>
+<div class="empty">Awaiting victories...</div>
+</div>
+</div>
+
+</div>
+</section>
+</main>
+
+<!-- CONNECT FOUR TIEBREAKER SCREEN -->
+
+<section class="tiebreaker-screen" id="tiebreakerScreen">
+<h2 class="tiebreaker-title">THERE'S A CONNECT FOUR TIEBREAKER</h2>
+<div class="tiebreaker-subtitle">
+THE CHAMPIONSHIP WILL BE DECIDED HERE
+</div>
+
+<div class="tiebreaker-players" id="tiebreakerPlayers"></div>
+
+<div style="text-align:center;color:#9fb4d3;font-size:13px;letter-spacing:1px;margin-top:30px;">
+CLICK A PLAYER OR USE THEIR KEYBOARD SHORTCUT TO DECLARE THE WINNER
+</div>
+</section>
+
+<!-- AWARDS CEREMONY -->
+
+<section class="awards-screen" id="awardsScreen">
+<h2 class="awards-title">THE AWARDS CEREMONY</h2>
+<div class="awards-subtitle">SIMON FAMILY BOARD GAME TOURNAMENT</div>
+
+<div class="awards-container">
+
+<div class="award">
+<div class="award-name">Most Wins</div>
+<div class="trophy-art">
+<div class="trophy-cup"></div>
+<div class="trophy-stem"></div>
+<div class="trophy-base"></div>
+<div class="trophy-foot"></div>
+</div>
+<div class="award-winner" id="mostWinsWinner"></div>
+<div class="award-detail" id="mostWinsDetail"></div>
+</div>
+
+<div class="award">
+<div class="award-name">Longest Winning Streak</div>
+<div class="trophy-art">
+<div class="trophy-cup"></div>
+<div class="trophy-stem"></div>
+<div class="trophy-base"></div>
+<div class="trophy-foot"></div>
+</div>
+<div class="award-winner" id="streakWinner"></div>
+<div class="award-detail" id="streakDetail"></div>
+</div>
+
+<div class="award">
+<div class="award-name">Most Versatile</div>
+<div class="trophy-art">
+<div class="trophy-cup"></div>
+<div class="trophy-stem"></div>
+<div class="trophy-base"></div>
+<div class="trophy-foot"></div>
+</div>
+<div class="award-winner" id="versatileWinner"></div>
+<div class="award-detail" id="versatileDetail"></div>
+</div>
+
+</div>
+
+<!-- LEAST WINS -->
+
+<div class="least-wins-award">
+<div class="least-wins-label">LEAST WINS</div>
+
+<div class="dunce-cap">
+<div class="dunce-cone">
+<div class="dunce-lettering">
+<span>D</span>
+<span>U</span>
+<span>N</span>
+<span>C</span>
+<span>E</span>
+</div>
+</div>
+</div>
+
+<div class="least-wins-name" id="leastWinsWinner"></div>
+</div>
+
+</section>
+
+<button class="reset-button" id="resetButton" type="button">RESET</button>
+
+<!-- AUDIO -->
+
+<audio
+ id="backgroundMusic"
+ src="https://raw.githubusercontent.com/kingjamesdereksimoniii-oss/Audio-Storage/main/surprising_media-smoked-glass-keys-piano-dark-jazz-504005.mp3"
+ preload="auto"
+ loop>
+</audio>
+
+<audio
+ id="victorySound"
+ src="https://raw.githubusercontent.com/kingjamesdereksimoniii-oss/Audio-Storage/main/brutaldesign-victory-short-587230.mp3"
+ preload="auto">
+</audio>
+
+<audio
+ id="tiebreakerMusic"
+ src="https://raw.githubusercontent.com/kingjamesdereksimoniii-oss/Audio-Storage/main/nastelbom-epic-trailer-617062.mp3"
+ preload="auto"
+ loop>
+</audio>
+
+<audio
+ id="finalFanfare"
+ src="https://raw.githubusercontent.com/kingjamesdereksimoniii-oss/Audio-Storage/main/mfcc-fanfare-fanfare-triumph-triumphant-music-358362.mp3"
+ preload="auto">
+</audio>
+
+<script>
+const backgroundMusic = document.getElementById("backgroundMusic");
+const victorySound = document.getElementById("victorySound");
+const tiebreakerMusic = document.getElementById("tiebreakerMusic");
+const finalFanfare = document.getElementById("finalFanfare");
+
+let silenceTimer = null;
+let victorySoundPlaying = false;
+let finalFanfarePlaying = false;
+
+// Start the background jazz when the application opens.
+function startBackgroundMusic() {
+ if (victorySoundPlaying || finalFanfarePlaying || tiebreakerActive) return;
+
+ backgroundMusic.play().catch(() => {
+  // Autoplay may be blocked until the user interacts with the page.
+ });
+}
+
+// Retry background music after the first user interaction.
+document.addEventListener("pointerdown", startBackgroundMusic, {once:true});
+document.addEventListener("keydown", startBackgroundMusic, {once:true});
+
+window.addEventListener("load", startBackgroundMusic);
+
+// Pause the jazz, play the victory sound, wait three seconds,
+// and then resume the jazz unless this was the final game.
+function playVictorySound(resumeJazz = true) {
+ clearTimeout(silenceTimer);
+
+ backgroundMusic.pause();
+
+ victorySoundPlaying = true;
+ victorySound.currentTime = 0;
+
+ victorySound.onended = function() {
+  victorySoundPlaying = false;
+
+  if (resumeJazz) {
+   silenceTimer = setTimeout(function() {
+    if (!finalFanfarePlaying && !tiebreakerActive) {
+     backgroundMusic.play().catch(() => {});
+    }
+   }, 3000);
+  }
+ };
+
+ victorySound.play().catch(() => {
+  victorySoundPlaying = false;
+
+  if (resumeJazz) {
+   silenceTimer = setTimeout(function() {
+    if (!finalFanfarePlaying && !tiebreakerActive) {
+     backgroundMusic.play().catch(() => {});
+    }
+   }, 3000);
+  }
+ });
+}
+
+// Stop the regular background and victory sounds.
+function stopRegularMusic() {
+ clearTimeout(silenceTimer);
+
+ backgroundMusic.pause();
+ victorySound.pause();
+
+ victorySound.currentTime = 0;
+ victorySoundPlaying = false;
+}
+
+// Play the final championship fanfare.
+// No other music will restart after this.
+function playFinalFanfare() {
+ stopRegularMusic();
+
+ tiebreakerMusic.pause();
+ tiebreakerMusic.currentTime = 0;
+
+ finalFanfarePlaying = true;
+ finalFanfare.currentTime = 0;
+
+ finalFanfare.play().catch(() => {});
+}
+
+// Start the music for the Connect Four tiebreaker.
+function startTiebreakerMusic() {
+ stopRegularMusic();
+
+ finalFanfare.pause();
+ finalFanfare.currentTime = 0;
+ finalFanfarePlaying = false;
+
+ tiebreakerMusic.currentTime = 0;
+ tiebreakerMusic.play().catch(() => {});
+}
+
+const players = {
+ j:"Jay",
+ b:"Bettina",
+ c:"Callum",
+ d:"Derek",
+ l:"Luca",
+ n:"Nadia"
+};
+
+// Each agenda round contains one or two independently awarded games.
+const rounds = [
+ ["Sorry!","Trouble"],
+ ["Rack-O","Connect Four"],
+ ["Uno No Mercy"],
+ ["Chameleon"],
+ ["Snap 2 It","Jenga"],
+ ["Chutes and Ladders","Rummikub"]
+];
+
+let currentRound = 0;
+let currentGame = 0;
+let winners = [];
+let winnerRoundIndices = [];
+let winnerGameNames = [];
+let tiedPlayers = [];
+let tiebreakerWinner = null;
+let tiebreakerActive = false;
+
+function awardVictory(playerName) {
+ if (currentRound >= rounds.length) return;
+
+ const isFinalGame =
+  currentRound === rounds.length - 1 &&
+  currentGame === rounds[currentRound].length - 1;
+
+ // Play the regular victory sound for every game.
+ // Jazz does not resume after the final game.
+ playVictorySound(!isFinalGame);
+
+ const roundNumber = currentRound + 1;
+ const gameName = rounds[currentRound][currentGame];
+
+ // Mark the individual game half as completed.
+ const gameHalf = document.getElementById(
+  "game-" + currentRound + "-" + currentGame
+ );
+
+ if (gameHalf) {
+  gameHalf.classList.add("completed");
+ }
+
+ // Record the winner on the champions board.
+ const playerElement = document.getElementById("player-" + playerName);
+ const champions = playerElement.querySelector(".champions");
+ const empty = champions.querySelector(".empty");
+
+ if (empty) empty.remove();
+
+ const victory = document.createElement("div");
+ victory.className = "win";
+
+ const title = document.createElement("strong");
+ title.textContent = gameName;
+
+ const game = document.createElement("span");
+ game.textContent = "Round " + roundNumber;
+
+ victory.appendChild(title);
+ victory.appendChild(game);
+ champions.appendChild(victory);
+
+ // Store each individual game result separately.
+ winners.push(playerName);
+ winnerRoundIndices.push(currentRound);
+ winnerGameNames.push(gameName);
+
+ // Move to the next game in this agenda round.
+ currentGame++;
+
+ // Only complete the agenda round after all its games are decided.
+ if (currentGame >= rounds[currentRound].length) {
+  const roundElement = document.getElementById("round" + roundNumber);
+
+  roundElement.classList.add("completed");
+
+  roundElement.querySelector(".round-number").innerHTML =
+   '<span class="check">✓</span> ROUND ' +
+   String(roundNumber).padStart(2,"0");
+
+  currentRound++;
+  currentGame = 0;
+ }
+}
+
+function getWinCounts() {
+ const counts = {};
+
+ Object.values(players).forEach(name => {
+  counts[name] = winners.filter(winner => winner === name).length;
+ });
+
+ if (tiebreakerWinner) {
+  counts[tiebreakerWinner]++;
+ }
+
+ return counts;
+}
+
+function resetTournament() {
+ currentRound = 0;
+ currentGame = 0;
+ winners = [];
+ winnerRoundIndices = [];
+ winnerGameNames = [];
+ tiedPlayers = [];
+ tiebreakerWinner = null;
+ tiebreakerActive = false;
+
+ clearTimeout(silenceTimer);
+
+ backgroundMusic.pause();
+ victorySound.pause();
+ tiebreakerMusic.pause();
+ finalFanfare.pause();
+
+ backgroundMusic.currentTime = 0;
+ victorySound.currentTime = 0;
+ tiebreakerMusic.currentTime = 0;
+ finalFanfare.currentTime = 0;
+
+ victorySoundPlaying = false;
+ finalFanfarePlaying = false;
+
+ startBackgroundMusic();
+
+ for (let i = 1; i <= rounds.length; i++) {
+  const roundElement = document.getElementById("round" + i);
+
+  roundElement.classList.remove("completed");
+
+  roundElement.querySelector(".round-number").textContent =
+   "ROUND " + String(i).padStart(2,"0");
+ }
+
+ document.querySelectorAll(".game-half").forEach(game => {
+  game.classList.remove("completed");
+ });
+
+ Object.values(players).forEach(playerName => {
+  const playerElement = document.getElementById("player-" + playerName);
+  const champions = playerElement.querySelector(".champions");
+
+  champions.querySelectorAll(".win").forEach(win => win.remove());
+
+  if (!champions.querySelector(".empty")) {
+   const empty = document.createElement("div");
+   empty.className = "empty";
+   empty.textContent = "Awaiting victories...";
+   champions.appendChild(empty);
+  }
+ });
+
+ document.getElementById("awardsScreen").classList.remove("show");
+ document.getElementById("tiebreakerScreen").classList.remove("show");
+ document.getElementById("mainScreen").classList.remove("hide");
+
+ document.getElementById("tiebreakerPlayers").innerHTML = "";
+ document.getElementById("tiebreakerPlayers").classList.remove("compact");
+ document.getElementById("tiebreakerPlayers").style.gridTemplateColumns = "";
+
+ document.getElementById("mostWinsWinner").textContent = "";
+ document.getElementById("mostWinsDetail").textContent = "";
+ document.getElementById("streakWinner").textContent = "";
+ document.getElementById("streakDetail").textContent = "";
+ document.getElementById("versatileWinner").textContent = "";
+ document.getElementById("versatileDetail").textContent = "";
+ document.getElementById("leastWinsWinner").textContent = "";
+}
+
+function calculateAwards() {
+ const names = Object.values(players);
+ const counts = getWinCounts();
+
+ const highestWins = Math.max(...Object.values(counts));
+ const mostWins = names.filter(name => counts[name] === highestWins);
+
+ document.getElementById("mostWinsWinner").textContent = mostWins.join(", ");
+ document.getElementById("mostWinsDetail").textContent =
+  highestWins + (highestWins === 1 ? " game won" : " games won");
+
+ // Longest consecutive winning streak across individual games.
+ let longestStreak = 0;
+ let streakWinners = [];
+
+ names.forEach(name => {
+  let streak = 0;
+  let personalLongest = 0;
+
+  for (let i = 0; i < winners.length; i++) {
+   if (winners[i] === name) {
+    streak++;
+    personalLongest = Math.max(personalLongest, streak);
+   } else {
+    streak = 0;
+   }
+  }
+
+  if (personalLongest > longestStreak) {
+   longestStreak = personalLongest;
+   streakWinners = [name];
+  } else if (
+   personalLongest === longestStreak &&
+   personalLongest > 0
+  ) {
+   streakWinners.push(name);
+  }
+ });
+
+ document.getElementById("streakWinner").textContent =
+  streakWinners.join(", ");
+
+ document.getElementById("streakDetail").textContent =
+  longestStreak +
+  (longestStreak === 1
+   ? " consecutive game"
+   : " consecutive games");
+
+ // Most Versatile: victories in both halves of the tournament.
+ // The first three agenda rounds are the first half;
+ // the final three agenda rounds are the second half.
+ const versatility = {};
+
+ names.forEach(name => {
+  let firstHalf = false;
+  let secondHalf = false;
+
+  for (let i = 0; i < winners.length; i++) {
+   if (winners[i] !== name) continue;
+
+   if (winnerRoundIndices[i] < 3) {
+    firstHalf = true;
+   } else {
+    secondHalf = true;
+   }
+  }
+
+  versatility[name] = Number(firstHalf) + Number(secondHalf);
+ });
+
+ const highestVersatility = Math.max(...Object.values(versatility));
+
+ const versatileWinners = names.filter(
+  name => versatility[name] === highestVersatility
+ );
+
+ document.getElementById("versatileWinner").textContent =
+  versatileWinners.join(", ");
+
+ document.getElementById("versatileDetail").textContent =
+  highestVersatility === 2
+   ? "Won in both halves of the tournament"
+   : "Won in the first or second half";
+
+ // Least Wins award, including the Connect Four tiebreaker victory.
+ const lowestWins = Math.min(...Object.values(counts));
+
+ const leastWins = names.filter(
+  name => counts[name] === lowestWins
+ );
+
+ document.getElementById("leastWinsWinner").textContent =
+  leastWins.join(", ");
+}
+
+function showAwards() {
+ calculateAwards();
+
+ document.getElementById("mainScreen").classList.add("hide");
+ document.getElementById("tiebreakerScreen").classList.remove("show");
+ document.getElementById("awardsScreen").classList.add("show");
+}
+
+function awardTiebreaker(playerName) {
+ if (!tiebreakerActive || !tiedPlayers.includes(playerName)) return;
+
+ // Stop the tiebreaker soundtrack and play the final championship fanfare.
+ tiebreakerActive = false;
+ playFinalFanfare();
+
+ tiebreakerWinner = playerName;
+
+ // Add the tiebreaker victory to the winner's champions board.
+ const playerElement = document.getElementById("player-" + playerName);
+ const champions = playerElement.querySelector(".champions");
+ const empty = champions.querySelector(".empty");
+
+ if (empty) empty.remove();
+
+ const victory = document.createElement("div");
+ victory.className = "win";
+
+ const title = document.createElement("strong");
+ title.textContent = "Championship Tiebreaker";
+
+ const game = document.createElement("span");
+ game.textContent = "Connect Four";
+
+ victory.appendChild(title);
+ victory.appendChild(game);
+ champions.appendChild(victory);
+
+ showAwards();
+}
+
+function showTiebreaker(names) {
+ tiedPlayers = names;
+ tiebreakerActive = true;
+
+ const container = document.getElementById("tiebreakerPlayers");
+ container.innerHTML = "";
+
+ // Give every contender an equal-width column in one row.
+ container.style.gridTemplateColumns =
+  "repeat(" + names.length + ", minmax(0, 1fr))";
+
+ // Compress the cards when there are more than two contenders.
+ container.classList.toggle("compact", names.length > 2);
+
+ names.forEach(name => {
+  const playerElement = document.createElement("div");
+  playerElement.className = "tiebreaker-player";
+  playerElement.tabIndex = 0;
+  playerElement.setAttribute("role","button");
+  playerElement.setAttribute(
+   "aria-label",
+   "Award the Connect Four tiebreaker to " + name
+  );
+
+  const trophy = document.createElement("div");
+  trophy.className = "trophy";
+
+  const heading = document.createElement("div");
+  heading.className = "champion-heading";
+  heading.textContent = "CHAMPIONSHIP CONTENDER";
+
+  const playerName = document.createElement("h2");
+  playerName.textContent = name;
+
+  const count = document.createElement("div");
+  count.className = "win-count";
+
+  const originalWins = winners.filter(winner => winner === name).length;
+  count.textContent = originalWins + " tournament wins";
+
+  playerElement.appendChild(trophy);
+  playerElement.appendChild(heading);
+  playerElement.appendChild(playerName);
+  playerElement.appendChild(count);
+
+  playerElement.addEventListener("click", function() {
+   awardTiebreaker(name);
+  });
+
+  playerElement.addEventListener("keydown", function(event) {
+   if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    awardTiebreaker(name);
+   }
+  });
+
+  container.appendChild(playerElement);
+ });
+
+ document.getElementById("mainScreen").classList.add("hide");
+ document.getElementById("awardsScreen").classList.remove("show");
+ document.getElementById("tiebreakerScreen").classList.add("show");
+
+ // Start the epic soundtrack only after the tiebreaker screen is shown.
+ startTiebreakerMusic();
+}
+
+function finishTournament() {
+ if (currentRound !== rounds.length) return;
+
+ const counts = getWinCounts();
+ const highestWins = Math.max(...Object.values(counts));
+
+ const leaders = Object.values(players).filter(
+  name => counts[name] === highestWins
+ );
+
+ if (leaders.length > 1) {
+  showTiebreaker(leaders);
+ } else {
+  // No tiebreaker: go directly to the awards with the final fanfare.
+  playFinalFanfare();
+  showAwards();
+ }
+}
+
+// Clicking a player's square awards the current individual game.
+Object.values(players).forEach(playerName => {
+ const playerElement = document.getElementById("player-" + playerName);
+
+ playerElement.addEventListener("click", function() {
+  if (
+   document.getElementById("awardsScreen").classList.contains("show") ||
+   document.getElementById("tiebreakerScreen").classList.contains("show")
+  ) {
+   return;
+  }
+
+  awardVictory(playerName);
+ });
+
+ playerElement.addEventListener("keydown", function(event) {
+  if (event.key === "Enter" || event.key === " ") {
+   event.preventDefault();
+
+   if (
+    document.getElementById("awardsScreen").classList.contains("show") ||
+    document.getElementById("tiebreakerScreen").classList.contains("show")
+   ) {
+    return;
+   }
+
+   awardVictory(playerName);
+  }
+ });
+});
+
+// Reset button works on every screen.
+document.getElementById("resetButton").addEventListener("click", resetTournament);
+
+// Keyboard controls.
+document.addEventListener("keydown", function(event) {
+ if (event.repeat) return;
+
+ const key = event.key.toLowerCase();
+
+ // R resets the entire tournament from any screen.
+ if (key === "r") {
+  event.preventDefault();
+  resetTournament();
+  return;
+ }
+
+ // During the tiebreaker, only the tied players can win.
+ if (tiebreakerActive) {
+  const selectedPlayer = players[key];
+
+  if (selectedPlayer && tiedPlayers.includes(selectedPlayer)) {
+   event.preventDefault();
+   awardTiebreaker(selectedPlayer);
+  }
+
+  return;
+ }
+
+ // Enter opens the next screen after all ten individual games.
+ if (event.key === "Enter") {
+  if (currentRound === rounds.length) {
+   event.preventDefault();
+   finishTournament();
+  }
+  return;
+ }
+
+ // Ignore player shortcuts while awards are showing.
+ if (document.getElementById("awardsScreen").classList.contains("show")) {
+  return;
+ }
+
+ // Keyboard player shortcuts.
+ if (players[key]) {
+  awardVictory(players[key]);
+ }
+});
+</script>
+
+</body>
+</html>
