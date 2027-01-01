@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -346,19 +347,6 @@ body {
  border-radius:4px;
 }
 
-.award-winner {
- color:#fff;
- font-size:clamp(19px,2.5vw,25px);
- font-weight:bold;
- margin-top:5px;
-}
-
-.award-detail {
- color:#9fb4d3;
- font-size:11px;
- margin-top:8px;
-}
-
 /* LEAST WINS AWARD */
 
 .least-wins-award {
@@ -596,6 +584,54 @@ body {
  background:#3a5070;
 }
 
+/* FINISH TOURNAMENT BUTTON */
+
+.finish-button {
+ position:fixed;
+ right:91px;
+ bottom:12px;
+ z-index:1000;
+ background:#263955;
+ color:#f5d98c;
+ border:1px solid #a98743;
+ border-radius:6px;
+ padding:8px 13px;
+ font-size:11px;
+ font-weight:bold;
+ letter-spacing:1px;
+ cursor:pointer;
+ opacity:.85;
+ transition:opacity .2s,background .2s;
+}
+
+.finish-button:hover {
+ opacity:1;
+ background:#3a5070;
+}
+
+/* TIEBREAKER AWARDS BUTTON */
+
+.tiebreaker-awards-button {
+ display:block;
+ margin:30px auto 0;
+ background:#263955;
+ color:#f5d98c;
+ border:1px solid #a98743;
+ border-radius:6px;
+ padding:12px 22px;
+ font-size:12px;
+ font-weight:bold;
+ letter-spacing:1px;
+ cursor:pointer;
+ opacity:.9;
+ transition:opacity .2s,background .2s;
+}
+
+.tiebreaker-awards-button:hover {
+ opacity:1;
+ background:#3a5070;
+}
+
 @keyframes revealAwards {
  from {opacity:0;transform:translateY(20px);}
  to {opacity:1;transform:translateY(0);}
@@ -773,6 +809,10 @@ THE CHAMPIONSHIP WILL BE DECIDED HERE
 <div style="text-align:center;color:#9fb4d3;font-size:13px;letter-spacing:1px;margin-top:30px;">
 CLICK A PLAYER OR USE THEIR KEYBOARD SHORTCUT TO DECLARE THE WINNER
 </div>
+
+<button class="tiebreaker-awards-button" id="tiebreakerAwardsButton" type="button">
+GO TO AWARDS
+</button>
 </section>
 
 <!-- AWARDS CEREMONY -->
@@ -843,6 +883,7 @@ CLICK A PLAYER OR USE THEIR KEYBOARD SHORTCUT TO DECLARE THE WINNER
 
 </section>
 
+<button class="finish-button" id="finishButton" type="button">FINISH TOURNAMENT</button>
 <button class="reset-button" id="resetButton" type="button">RESET</button>
 
 <!-- AUDIO -->
@@ -869,7 +910,7 @@ CLICK A PLAYER OR USE THEIR KEYBOARD SHORTCUT TO DECLARE THE WINNER
 
 <audio
  id="finalFanfare"
- src="https://raw.githubusercontent.com/kingjamesdereksimoniii-oss/Audio-Storage/main/mfcc-fanfare-fanfare-triumph-triumphant-music-358362.mp3"
+ src="https://raw.githubusercontent.com/kingjamesdereksimoniii-oss/Audio-Storage/main/mfcc-fanfare-fanfare-triumphant-music-358362.mp3"
  preload="auto">
 </audio>
 
@@ -1403,6 +1444,19 @@ Object.values(players).forEach(playerName => {
 
 // Reset button works on every screen.
 document.getElementById("resetButton").addEventListener("click", resetTournament);
+
+// Finish button uses the normal tournament-ending logic.
+document.getElementById("finishButton").addEventListener("click", finishTournament);
+
+// Tiebreaker awards button opens the awards without selecting a tiebreaker winner.
+document.getElementById("tiebreakerAwardsButton").addEventListener("click", function() {
+ tiebreakerActive = false;
+
+ tiebreakerMusic.pause();
+ tiebreakerMusic.currentTime = 0;
+
+ showAwards();
+});
 
 // Keyboard controls.
 document.addEventListener("keydown", function(event) {
